@@ -249,16 +249,17 @@ public final class PvpClubBlockerClient implements ClientModInitializer {
 
 	private int block(FabricClientCommandSource source, String name, BlockReason reason) {
 		Minecraft client = Minecraft.getInstance();
-		boolean commandStartedInGame = isActiveGame();
+		boolean targetWasCurrentGamePlayer = isActiveGame() && isCurrentGamePlayer(name);
 		Optional<GameProfile> onlineProfile = manager.findTabProfile(client, name);
 		if (onlineProfile.isPresent()) {
-			return finishBlock(source, client, onlineProfile.get(), reason, commandStartedInGame);
+			return finishBlock(source, client, onlineProfile.get(), reason, targetWasCurrentGamePlayer);
 		}
 
 		Optional<BlockedPlayer> existing = manager.getByName(name);
 		if (existing.isPresent()) {
 			BlockedPlayer player = existing.get();
-			return finishBlock(source, client, new GameProfile(player.uuid(), player.name()), reason, commandStartedInGame);
+			return finishBlock(source, client, new GameProfile(player.uuid(), player.name()), reason,
+				targetWasCurrentGamePlayer);
 		}
 
 		source.sendFeedback(Component.literal("Looking up UUID for " + name + "..."));
@@ -274,28 +275,30 @@ public final class PvpClubBlockerClient implements ClientModInitializer {
 			} else {
 				GameProfile resolved = profile.get();
 				LOGGER.info("{} Resolved offline player {} as {}", LOG_PREFIX, resolved.name(), resolved.id());
-				finishBlock(source, client, resolved, reason, commandStartedInGame);
+				finishBlock(source, client, resolved, reason, targetWasCurrentGamePlayer);
 			}
 		}));
 		return 1;
 	}
 
 	private int finishBlock(FabricClientCommandSource source, Minecraft client, GameProfile profile, BlockReason reason,
-			boolean commandStartedInGame) {
+			boolean targetWasCurrentGamePlayer) {
 		manager.block(profile, reason);
 		source.sendFeedback(Component.literal("Blocked " + profile.name() + " [" + reason.id() + "]"));
-		if (commandStartedInGame && isActiveGame()) {
+		boolean targetIsStillCurrentGamePlayer = targetWasCurrentGamePlayer && isActiveGame() &&
+			isCurrentGamePlayer(profile);
+		if (targetIsStillCurrentGamePlayer) {
 			// Once a player is blocked during this game, the command-specific setting owns the disconnect behavior.
 			ticksUntilCheck = -1;
 		}
-		if (!manager.config().disconnectAfterPblockDuringGame || !commandStartedInGame) return 1;
+		if (!manager.config().disconnectAfterPblockDuringGame || !targetWasCurrentGamePlayer) return 1;
 
-		if (isActiveGame() && client.getConnection() != null) {
+		if (targetIsStillCurrentGamePlayer && client.getConnection() != null) {
 			BlockedPlayer blockedPlayer = manager.get(profile.id())
 				.orElse(new BlockedPlayer(profile.id(), profile.name(), reason, System.currentTimeMillis()));
 			schedulePblockDisconnect(client, blockedPlayer);
 		} else {
-			LOGGER.info("{} Cancelled /pblock disconnect for {} {}: game ended before blocking completed",
+			LOGGER.info("{} Cancelled /pblock disconnect for {} {}: player is no longer in the current game",
 				LOG_PREFIX, profile.name(), reason.id());
 		}
 		return 1;
@@ -303,6 +306,16 @@ public final class PvpClubBlockerClient implements ClientModInitializer {
 
 	private boolean isActiveGame() {
 		return inGame && !returningToLobby;
+	}
+
+	private boolean isCurrentGamePlayer(String name) {
+		return currentGamePlayers.values().stream()
+			.anyMatch(profile -> profile.name().equalsIgnoreCase(name));
+	}
+
+	private boolean isCurrentGamePlayer(GameProfile profile) {
+		return currentGamePlayers.values().stream().anyMatch(current ->
+			current.id().equals(profile.id()) || current.name().equalsIgnoreCase(profile.name()));
 	}
 
 	private List<GameProfile> blockCommandSuggestions(Minecraft client) {

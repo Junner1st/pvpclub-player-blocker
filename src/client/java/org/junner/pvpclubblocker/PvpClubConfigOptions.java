@@ -21,11 +21,11 @@ public final class PvpClubConfigOptions implements IKeybindProvider {
 		"disconnectDelayAfterJoiningGameTicks", 20, 0, 1200, "Delay before checking a newly joined game.",
 		"Disconnect Delay After Joining a Game [ticks]", "Disconnect Delay After Joining a Game [ticks]");
 	private final ConfigBoolean disconnectAfterPblock = new ConfigBoolean(
-		"disconnectAfterPblockDuringGame", false, "Disconnect after /pblock succeeds during an active game.",
+		"disconnectAfterPblockDuringGame", false, "Disconnect after /pblock blocks the current opponent.",
 		"Disconnect After Running Pblock During a Game", "Disconnect After Running Pblock During a Game");
 	private final ConfigInteger pblockDelay = new ConfigInteger(
 		"disconnectDelayAfterPblockDuringGameTicks", 20, 0, 1200,
-		"Delay before disconnecting after /pblock succeeds during an active game.",
+		"Delay before disconnecting after /pblock blocks the current opponent.",
 		"Disconnect Delay After Running Pblock During a Game [ticks]",
 		"Disconnect Delay After Running Pblock During a Game [ticks]");
 	private final ConfigHotkey configOpen = new ConfigHotkey(

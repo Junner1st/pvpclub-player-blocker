@@ -16,7 +16,7 @@ match, the mod can automatically leave before the fight begins.
 ## Commands
 
 | Command | Description |
-| --- | --- |
+| --- | --- |,
 | `/pblock <player> [reason]` | Add a player to the block list. The default reason is `other`. |
 | `/pb <player> [reason]` | Short alias for `/pblock`. |
 | `/punblock <player>` | Remove a player from the block list. |
@@ -58,8 +58,9 @@ the disconnect screen.
 The default delay is 20 ticks. Detection stops when the match ends and does not
 run in the lobby.
 
-Blocking someone with `/pblock` during a match can also trigger a delayed
-disconnect. This behavior is disabled by default and has its own delay setting.
+Blocking the current opponent with `/pblock` during a match can also trigger a
+delayed disconnect. Blocking a player from an earlier match does not leave the
+current match. This behavior is disabled by default and has its own delay setting.
 
 ## Settings
 
