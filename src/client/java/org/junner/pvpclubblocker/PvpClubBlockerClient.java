@@ -59,6 +59,7 @@ public final class PvpClubBlockerClient implements ClientModInitializer {
 	private int ticksUntilPblockDisconnect = -1;
 	private BlockedPlayer pendingPblockDisconnect;
 	private final LinkedHashMap<UUID, GameProfile> currentGamePlayers = new LinkedHashMap<>();
+	private final LinkedHashMap<UUID, GameProfile> detectedGamePlayers = new LinkedHashMap<>();
 	private List<GameProfile> previousGamePlayers = List.of();
 	private boolean inGame;
 	private boolean returningToLobby;
@@ -141,6 +142,7 @@ public final class PvpClubBlockerClient implements ClientModInitializer {
 
 		rememberCurrentGamePlayers();
 		currentGamePlayers.clear();
+		detectedGamePlayers.clear();
 		cancelPendingPblockDisconnect("entered a new game");
 		ticksUntilCheck = manager.config().enabled
 			? manager.config().disconnectDelayAfterJoiningGameTicks : -1;
@@ -151,6 +153,7 @@ public final class PvpClubBlockerClient implements ClientModInitializer {
 	private void enterLobby() {
 		if (inGame) rememberCurrentGamePlayers();
 		currentGamePlayers.clear();
+		detectedGamePlayers.clear();
 		cancelPendingPblockDisconnect("entered lobby");
 		inGame = false;
 		returningToLobby = false;
@@ -331,7 +334,9 @@ public final class PvpClubBlockerClient implements ClientModInitializer {
 		currentGamePlayers.clear();
 		for (GameProfile profile : manager.tabProfiles(client)) {
 			currentGamePlayers.put(profile.id(), profile);
+			detectedGamePlayers.put(profile.id(), profile);
 		}
+		rememberCurrentGamePlayers();
 	}
 
 	private void tickGamePlayerLog() {
@@ -351,8 +356,8 @@ public final class PvpClubBlockerClient implements ClientModInitializer {
 	}
 
 	private void rememberCurrentGamePlayers() {
-		if (!currentGamePlayers.isEmpty()) {
-			previousGamePlayers = List.copyOf(currentGamePlayers.values());
+		if (!detectedGamePlayers.isEmpty()) {
+			previousGamePlayers = List.copyOf(detectedGamePlayers.values());
 		}
 	}
 
@@ -412,6 +417,7 @@ public final class PvpClubBlockerClient implements ClientModInitializer {
 			ticksUntilPlayerLog = -1;
 			rememberCurrentGamePlayers();
 			currentGamePlayers.clear();
+			detectedGamePlayers.clear();
 			cancelPendingPblockDisconnect("left game server");
 			inGame = false;
 			returningToLobby = false;
